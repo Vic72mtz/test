@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slider simple</title>
+  <style>
+    :root {
+      --slider-height: 400px;
+      --slider-max-width: 700px;
+      --transition-time: 0.9s;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #e2e8f0;
+    }
+
+    .slider {
+      position: relative;
+      width: min(100%, var(--slider-max-width));
+      height: var(--slider-height);
+      overflow: hidden;
+      border-radius: 16px;
+      box-shadow: 0 15px 45px rgba(0, 0, 0, 0.35);
+      background: #0b1220;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transform: translateX(100%);
+      opacity: 0;
+      transition: transform var(--transition-time) ease, opacity 1s ease;
+    }
+
+    .slide::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.65));
+    }
+
+    .slide-content {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      z-index: 2;
+      padding: 12px 16px;
+      background: rgba(15, 23, 42, 0.55);
+      border-radius: 10px;
+      backdrop-filter: blur(6px);
+    }
+
+    .slide h2 {
+      margin: 0 0 4px;
+      font-size: 1.25rem;
+      color: #e2e8f0;
+    }
+
+    .slide p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+    }
+
+    .slide.active {
+      transform: translateX(0);
+      opacity: 1;
+      z-index: 2;
+    }
+
+    .slide.entering {
+      transform: translateX(0);
+      opacity: 1;
+      z-index: 3;
+    }
+
+    .slide.exiting {
+      transform: translateX(100%);
+      opacity: 1;
+      z-index: 1;
+    }
+
+    .slide.from-left {
+      transform: translateX(-100%);
+    }
+
+    .slide.fade-start {
+      transform: translateX(0);
+      opacity: 0;
+    }
+
+    .slide.fade-visible {
+      opacity: 1;
+    }
+
+    .progress-dots {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 3;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(241, 245, 249, 0.35);
+      transition: background 0.3s ease, transform 0.3s ease;
+    }
+
+    .dot.active {
+      background: #f8fafc;
+      transform: scale(1.1);
+    }
+  </style>
+</head>
+<body>
+  <div class="slider" aria-label="Galería automática de tres imágenes">
+    <div class="slide fade-start active" style="background-image: url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=80');">
+      <div class="slide-content">
+        <h2>Imagen 1</h2>
+        <p>Permanece 5 segundos con un suave efecto de aparición.</p>
+      </div>
+    </div>
+    <div class="slide" style="background-image: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80');">
+      <div class="slide-content">
+        <h2>Imagen 2</h2>
+        <p>Desliza desde la izquierda y empuja a la anterior hacia la derecha.</p>
+      </div>
+    </div>
+    <div class="slide" style="background-image: url('https://images.unsplash.com/photo-1491553895911-0055eca6402d?auto=format&fit=crop&w=1400&q=80');">
+      <div class="slide-content">
+        <h2>Imagen 3</h2>
+        <p>Repite el empuje lateral antes de regresar al inicio.</p>
+      </div>
+    </div>
+
+    <div class="progress-dots" aria-hidden="true">
+      <span class="dot active"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const dots = Array.from(document.querySelectorAll('.dot'));
+      const displayTime = 5000;
+      let index = 0;
+      let isTransitioning = false;
+
+      // Fade in the first slide softly
+      requestAnimationFrame(() => {
+        slides[0].classList.add('fade-visible');
+      });
+
+      const setActiveDot = (nextIndex) => {
+        dots.forEach((dot, i) => {
+          dot.classList.toggle('active', i === nextIndex);
+        });
+      };
+
+      const showNextSlide = () => {
+        if (isTransitioning) return;
+        isTransitioning = true;
+
+        const currentSlide = slides[index];
+        const nextIndex = (index + 1) % slides.length;
+        const nextSlide = slides[nextIndex];
+
+        // Prep next slide off-canvas to the left
+        nextSlide.classList.remove('active', 'exiting', 'entering', 'fade-start', 'fade-visible');
+        nextSlide.classList.add('from-left');
+
+        // Force reflow so starting position is applied
+        void nextSlide.offsetWidth;
+
+        // Start transitions
+        currentSlide.classList.remove('active');
+        currentSlide.classList.add('exiting');
+
+        nextSlide.classList.remove('from-left');
+        nextSlide.classList.add('entering');
+
+        const onTransitionEnd = () => {
+          currentSlide.removeEventListener('transitionend', onTransitionEnd);
+          currentSlide.className = 'slide';
+          nextSlide.className = 'slide active';
+          index = nextIndex;
+          setActiveDot(nextIndex);
+          isTransitioning = false;
+        };
+
+        currentSlide.addEventListener('transitionend', onTransitionEnd, { once: true });
+      };
+
+      setInterval(showNextSlide, displayTime);
+    });
+  </script>
+</body>
+</html>
